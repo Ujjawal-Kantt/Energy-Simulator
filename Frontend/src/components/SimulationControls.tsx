@@ -1,14 +1,20 @@
-import { motion } from 'framer-motion';
-import { Play, Pause, RotateCcw, Clock } from 'lucide-react';
-import { useSimulationStore } from '../store/simulationStore';
-import { useEffect } from 'react';
-import { calculateEnergyOutput, calculateDemand, calculateCO2Emissions } from '../utils/simulationEngine';
+import { motion } from "framer-motion";
+import { Play, Pause, RotateCcw, Clock } from "lucide-react";
+import { useSimulationStore } from "../store/simulationStore";
+import { useEffect } from "react";
+import {
+  calculateEnergyOutput,
+  calculateDemand,
+  calculateCO2Emissions,
+} from "../utils/simulationEngine";
 
 interface SimulationControlsProps {
   onSimulationComplete: () => void;
 }
 
-export const SimulationControls = ({ onSimulationComplete }: SimulationControlsProps) => {
+export const SimulationControls = ({
+  onSimulationComplete,
+}: SimulationControlsProps) => {
   const {
     currentTime,
     setCurrentTime,
@@ -28,9 +34,14 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
     if (!isPlaying) return;
 
     const interval = setInterval(() => {
-      setCurrentTime(currentTime + 1);
+      setCurrentTime(currentTime + 0.5);
 
-      const output = calculateEnergyOutput(energyLevels, weather, isDayTime, currentTime);
+      const output = calculateEnergyOutput(
+        energyLevels,
+        weather,
+        isDayTime,
+        currentTime
+      );
       const demand = calculateDemand(currentTime);
       const renewable = output.total;
       const fossil = Math.max(0, demand - renewable);
@@ -53,12 +64,12 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
         const deficit = demand - renewable;
         if (deficit > 20) {
           if (isDayTime) {
-            setEnergyLevel('solar', Math.min(100, energyLevels.solar + 5));
+            setEnergyLevel("solar", Math.min(100, energyLevels.solar + 5));
           }
-          setEnergyLevel('wind', Math.min(100, energyLevels.wind + 5));
-          setEnergyLevel('hydro', Math.min(100, energyLevels.hydro + 3));
+          setEnergyLevel("wind", Math.min(100, energyLevels.wind + 5));
+          setEnergyLevel("hydro", Math.min(100, energyLevels.hydro + 3));
         } else if (deficit < -30 && energyLevels.battery < 100) {
-          setEnergyLevel('battery', Math.min(100, energyLevels.battery + 10));
+          setEnergyLevel("battery", Math.min(100, energyLevels.battery + 10));
         }
       }
 
@@ -80,13 +91,18 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
   const minutes = Math.floor((timeOfDay - hours) * 60);
 
   const energyBalance = (() => {
-    const output = calculateEnergyOutput(energyLevels, weather, isDayTime, currentTime);
+    const output = calculateEnergyOutput(
+      energyLevels,
+      weather,
+      isDayTime,
+      currentTime
+    );
     const demand = calculateDemand(currentTime);
     const balance = output.total - demand;
 
-    if (balance > 30) return 'surplus';
-    if (balance < -20) return 'deficit';
-    return 'balanced';
+    if (balance > 30) return "surplus";
+    if (balance < -20) return "deficit";
+    return "balanced";
   })();
 
   return (
@@ -98,7 +114,7 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
             Simulation Timeline
           </h2>
           <div className="text-3xl font-mono font-bold text-white">
-            {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}
+            {String(hours).padStart(2, "0")}:{String(minutes).padStart(2, "0")}
           </div>
         </div>
 
@@ -107,8 +123,8 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
             onClick={togglePlaying}
             className={`flex items-center gap-2 px-6 py-3 rounded-lg font-bold transition-all ${
               isPlaying
-                ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-green-600 hover:bg-green-700 glow-battery'
+                ? "bg-red-600 hover:bg-red-700"
+                : "bg-green-600 hover:bg-green-700 glow-battery"
             }`}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -121,7 +137,7 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
             ) : (
               <>
                 <Play className="w-5 h-5" />
-                {currentTime === 0 ? 'Run Simulation' : 'Resume'}
+                {currentTime === 0 ? "Run Simulation" : "Resume"}
               </>
             )}
           </motion.button>
@@ -156,18 +172,18 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
             style={{
               background: `linear-gradient(to right,
                 ${
-                  energyBalance === 'surplus'
-                    ? '#10b981'
-                    : energyBalance === 'deficit'
-                    ? '#ef4444'
-                    : '#fbbf24'
+                  energyBalance === "surplus"
+                    ? "#10b981"
+                    : energyBalance === "deficit"
+                    ? "#ef4444"
+                    : "#fbbf24"
                 } 0%,
                 ${
-                  energyBalance === 'surplus'
-                    ? '#10b981'
-                    : energyBalance === 'deficit'
-                    ? '#ef4444'
-                    : '#fbbf24'
+                  energyBalance === "surplus"
+                    ? "#10b981"
+                    : energyBalance === "deficit"
+                    ? "#ef4444"
+                    : "#fbbf24"
                 } ${(currentTime / 24) * 100}%,
                 #374151 ${(currentTime / 24) * 100}%,
                 #374151 100%)`,
@@ -176,11 +192,11 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
 
           <motion.div
             className={`absolute -top-1 w-6 h-6 rounded-full ${
-              energyBalance === 'surplus'
-                ? 'glow-battery bg-green-500'
-                : energyBalance === 'deficit'
-                ? 'glow-fossil bg-red-500'
-                : 'bg-yellow-500'
+              energyBalance === "surplus"
+                ? "glow-battery bg-green-500"
+                : energyBalance === "deficit"
+                ? "glow-fossil bg-red-500"
+                : "bg-yellow-500"
             }`}
             style={{
               left: `calc(${(currentTime / 24) * 100}% - 12px)`,
@@ -214,24 +230,24 @@ export const SimulationControls = ({ onSimulationComplete }: SimulationControlsP
             <div className="text-xs text-gray-400 mb-1">Status</div>
             <div
               className={`text-lg font-bold ${
-                energyBalance === 'surplus'
-                  ? 'text-green-400'
-                  : energyBalance === 'deficit'
-                  ? 'text-red-400'
-                  : 'text-yellow-400'
+                energyBalance === "surplus"
+                  ? "text-green-400"
+                  : energyBalance === "deficit"
+                  ? "text-red-400"
+                  : "text-yellow-400"
               }`}
             >
-              {energyBalance === 'surplus'
-                ? 'Surplus'
-                : energyBalance === 'deficit'
-                ? 'Deficit'
-                : 'Balanced'}
+              {energyBalance === "surplus"
+                ? "Surplus"
+                : energyBalance === "deficit"
+                ? "Deficit"
+                : "Balanced"}
             </div>
           </div>
           <div className="bg-gray-800 bg-opacity-50 rounded-lg p-3">
             <div className="text-xs text-gray-400 mb-1">Time of Day</div>
             <div className="text-lg font-bold">
-              {isDayTime ? '☀️ Day' : '🌙 Night'}
+              {isDayTime ? "☀️ Day" : "🌙 Night"}
             </div>
           </div>
         </div>

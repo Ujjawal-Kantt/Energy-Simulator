@@ -1,9 +1,12 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Award, TrendingUp, Zap, Leaf } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useSimulationStore } from '../store/simulationStore';
-import { calculateEfficiencyScore, checkAchievements } from '../utils/simulationEngine';
-import { supabase } from '../lib/supabase';
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Award, TrendingUp, Zap, Leaf } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSimulationStore } from "../store/simulationStore";
+import {
+  calculateEfficiencyScore,
+  checkAchievements,
+} from "../utils/simulationEngine";
+import { supabase } from "../lib/supabase";
 
 interface ResultsModalProps {
   isOpen: boolean;
@@ -11,14 +14,15 @@ interface ResultsModalProps {
 }
 
 export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
-  const { simulationData, energyLevels, weather, userId } = useSimulationStore();
+  const { simulationData, energyLevels, weather, userId } =
+    useSimulationStore();
   const [results, setResults] = useState({
     avgRenewablePercent: 0,
     hoursFullyGreen: 0,
     totalFossilUsed: 0,
     co2Emissions: 0,
     co2Saved: 0,
-    efficiencyScore: 'F',
+    efficiencyScore: "F",
     efficiencyPoints: 0,
     avgSolar: 0,
     avgWind: 0,
@@ -30,7 +34,10 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
   useEffect(() => {
     if (!isOpen || simulationData.length === 0) return;
 
-    const totalRenewable = simulationData.reduce((sum, d) => sum + d.renewable, 0);
+    const totalRenewable = simulationData.reduce(
+      (sum, d) => sum + d.renewable,
+      0
+    );
     const totalDemand = simulationData.reduce((sum, d) => sum + d.demand, 0);
     const avgRenewablePercent = (totalRenewable / totalDemand) * 100;
 
@@ -38,7 +45,10 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
       (d) => d.renewable >= d.demand
     ).length;
 
-    const totalFossilUsed = simulationData.reduce((sum, d) => sum + d.fossil, 0);
+    const totalFossilUsed = simulationData.reduce(
+      (sum, d) => sum + d.fossil,
+      0
+    );
     const co2Emissions = simulationData.reduce((sum, d) => sum + d.co2, 0);
 
     const baselineCO2 = totalDemand * 0.5;
@@ -90,7 +100,7 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
   const saveResults = async (data: any) => {
     setSaving(true);
     try {
-      const { error: simError } = await supabase.from('simulations').insert({
+      const { error: simError } = await supabase.from("simulations").insert({
         user_id: userId,
         duration_hours: 24,
         avg_renewable_percent: data.avgRenewablePercent,
@@ -109,9 +119,9 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
       if (simError) throw simError;
 
       const { data: existingEntry } = await supabase
-        .from('leaderboard')
-        .select('*')
-        .eq('user_id', userId)
+        .from("leaderboard")
+        .select("*")
+        .eq("user_id", userId)
         .maybeSingle();
 
       if (existingEntry) {
@@ -134,11 +144,11 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
         updateData.achievements = allAchievements;
 
         await supabase
-          .from('leaderboard')
+          .from("leaderboard")
           .update(updateData)
-          .eq('user_id', userId);
+          .eq("user_id", userId);
       } else {
-        await supabase.from('leaderboard').insert({
+        await supabase.from("leaderboard").insert({
           user_id: userId,
           username: `Eco-${userId.slice(-6)}`,
           best_efficiency_score: data.efficiencyPoints,
@@ -148,18 +158,113 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
         });
       }
     } catch (error) {
-      console.error('Error saving results:', error);
+      console.error("Error saving results:", error);
     } finally {
       setSaving(false);
     }
   };
 
+  const handleDownloadPDF = () => {
+    // Build a printable HTML snapshot of the results and weather, then open print dialog.
+    const docWindow = window.open("", "_blank", "noopener,noreferrer");
+    if (!docWindow) return;
+
+    const title = "Simulation Report";
+    const date = new Date().toLocaleString();
+
+    const weatherHtml = weather
+      ? `
+        <div style="margin-bottom:12px">
+          <strong>Weather:</strong>
+          <div>Type: ${weather.type}</div>
+          
+        </div>
+      `
+      : "<div><em>No weather data</em></div>";
+
+    const resultsHtml =
+      simulationData && simulationData.length > 0
+        ? `
+        <div style="margin-bottom:12px">
+          <strong>Summary:</strong>
+          <div>Avg Renewable: ${results.avgRenewablePercent.toFixed(1)}%</div>
+          <div>Hours Fully Green: ${results.hoursFullyGreen}/24</div>
+          <div>CO₂ Emissions: ${results.co2Emissions.toFixed(1)} tons</div>
+          <div>CO₂ Saved: ${results.co2Saved.toFixed(1)} tons</div>
+          <div>Efficiency Score: ${results.efficiencyScore} (${
+            results.efficiencyPoints
+          } pts)</div>
+        </div>
+      `
+        : "<div><em>No simulation summary available</em></div>";
+
+    const energyHtml = `
+      <div style="margin-bottom:12px">
+        <strong>Energy Mix (averages):</strong>
+        <div>Solar: ${results.avgSolar.toFixed(1)}%</div>
+        <div>Wind: ${results.avgWind.toFixed(1)}%</div>
+        <div>Hydro: ${results.avgHydro.toFixed(1)}%</div>
+      </div>
+    `;
+
+    const achievementsHtml =
+      results.achievements && results.achievements.length > 0
+        ? `<div style="margin-bottom:12px"><strong>Achievements:</strong><ul>${results.achievements
+            .map((a) => `<li>${a}</li>`)
+            .join("")}</ul></div>`
+        : "";
+
+    const html = `
+      <html>
+        <head>
+          <title>${title}</title>
+          <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: #0b1220; color: #cbd5e1; padding: 24px; }
+            .card { background: #0f1724; padding: 18px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.08); max-width: 760px; margin: 0 auto; }
+            h1 { color: #06b6d4; }
+            strong { color: #e6edf3; }
+            .small { color: #94a3b8; font-size: 0.9rem; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>${title}</h1>
+            <div class="small">Generated: ${date}</div>
+            <hr style="margin:12px 0" />
+            ${weatherHtml}
+            ${resultsHtml}
+            ${energyHtml}
+            ${achievementsHtml}
+            <hr style="margin:12px 0" />
+            <div class="small">Generated by Virtual Power Plant Simulator</div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    docWindow.document.open();
+    docWindow.document.write(html);
+    docWindow.document.close();
+
+    // Give the new window a moment to render then trigger print.
+    setTimeout(() => {
+      try {
+        docWindow.focus();
+        docWindow.print();
+      } catch (e) {
+        // ignore print errors
+        // eslint-disable-next-line no-console
+        console.error("Print failed", e);
+      }
+    }, 500);
+  };
+
   const getScoreColor = (score: string) => {
-    if (score.startsWith('A')) return 'text-green-400';
-    if (score.startsWith('B')) return 'text-cyan-400';
-    if (score.startsWith('C')) return 'text-yellow-400';
-    if (score.startsWith('D')) return 'text-orange-400';
-    return 'text-red-400';
+    if (score.startsWith("A")) return "text-green-400";
+    if (score.startsWith("B")) return "text-cyan-400";
+    if (score.startsWith("C")) return "text-yellow-400";
+    if (score.startsWith("D")) return "text-orange-400";
+    return "text-red-400";
   };
 
   return (
@@ -182,7 +287,9 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
                 <h2 className="text-4xl font-bold text-cyan-400 mb-2">
                   Simulation Complete!
                 </h2>
-                <p className="text-gray-400">Your city's performance analysis</p>
+                <p className="text-gray-400">
+                  Your city's performance analysis
+                </p>
               </div>
               <button
                 onClick={onClose}
@@ -197,9 +304,13 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
                 className="inline-block"
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               >
-                <div className={`text-8xl font-bold ${getScoreColor(results.efficiencyScore)} mb-2`}>
+                <div
+                  className={`text-8xl font-bold ${getScoreColor(
+                    results.efficiencyScore
+                  )} mb-2`}
+                >
                   {results.efficiencyScore}
                 </div>
                 <div className="text-xl text-gray-400">
@@ -217,7 +328,9 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Leaf className="w-5 h-5 text-green-400" />
-                  <span className="text-sm text-gray-400">Renewable Energy</span>
+                  <span className="text-sm text-gray-400">
+                    Renewable Energy
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-green-400">
                   {results.avgRenewablePercent.toFixed(1)}%
@@ -232,7 +345,9 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Zap className="w-5 h-5 text-cyan-400" />
-                  <span className="text-sm text-gray-400">Hours Fully Green</span>
+                  <span className="text-sm text-gray-400">
+                    Hours Fully Green
+                  </span>
                 </div>
                 <div className="text-3xl font-bold text-cyan-400">
                   {results.hoursFullyGreen}/24
@@ -271,7 +386,9 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
             </div>
 
             <div className="mb-6">
-              <h3 className="text-xl font-bold mb-3 text-gray-300">Energy Mix</h3>
+              <h3 className="text-xl font-bold mb-3 text-gray-300">
+                Energy Mix
+              </h3>
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-gray-800 bg-opacity-50 rounded-lg p-3">
                   <div className="text-sm text-gray-400 mb-1">☀️ Solar</div>
@@ -322,6 +439,13 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
             )}
 
             <div className="mt-6 flex gap-3">
+              <button
+                onClick={handleDownloadPDF}
+                className="px-6 py-3 bg-gray-800 border border-gray-700 rounded-lg font-bold hover:bg-gray-700 transition-all"
+              >
+                Download PDF
+              </button>
+
               <button
                 onClick={onClose}
                 className="flex-1 px-6 py-3 bg-cyan-500 rounded-lg font-bold hover:bg-cyan-600 transition-all"
