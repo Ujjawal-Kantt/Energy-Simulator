@@ -1,0 +1,159 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap');
+
+@layer base {
+  body {
+    @apply bg-gray-900 text-white font-sans;
+    font-family: 'Inter', sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Orbitron', sans-serif;
+  }
+}
+
+@layer utilities {
+  .glow-solar {
+    box-shadow: 0 0 20px rgba(255, 165, 0, 0.6);
+  }
+
+  .glow-wind {
+    box-shadow: 0 0 20px rgba(0, 191, 255, 0.6);
+  }
+
+  .glow-hydro {
+    box-shadow: 0 0 20px rgba(0, 206, 209, 0.6);
+  }
+
+  .glow-battery {
+    box-shadow: 0 0 20px rgba(127, 255, 0, 0.6);
+  }
+
+  .glow-fossil {
+    box-shadow: 0 0 20px rgba(255, 69, 0, 0.6);
+  }
+
+  .text-glow {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  .animate-pulse-slow {
+    animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-spin-slow {
+    animation: spin 8s linear infinite;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.particle {
+  position: absolute;
+  background: radial-gradient(circle, rgba(127, 255, 0, 0.8) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: float-particle linear infinite;
+}
+
+@keyframes float-particle {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100vh) translateX(50px);
+    opacity: 0;
+  }
+}
+
+.cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 100px;
+  animation: float-cloud linear infinite;
+}
+
+@keyframes float-cloud {
+  0% {
+    transform: translateX(-100px);
+  }
+  100% {
+    transform: translateX(calc(100vw + 100px));
+  }
+}
+
+.sun {
+  animation: sun-glow 3s ease-in-out infinite;
+}
+
+@keyframes sun-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 20px rgba(255, 165, 0, 0.8));
+  }
+  50% {
+    filter: drop-shadow(0 0 40px rgba(255, 165, 0, 1));
+  }
+}
+
+.turbine-blade {
+  animation: spin-turbine 3s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes spin-turbine {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.building-glow {
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+.energy-flow {
+  stroke-dasharray: 10;
+  animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@theme {
+  --color-solar: #FFA500;
+  --color-wind: #00BFFF;
+  --color-hydro: #00CED1;
+  --color-battery: #7FFF00;
+  --color-fossil: #FF4500;
+}
