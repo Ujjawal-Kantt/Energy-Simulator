@@ -7,7 +7,8 @@ import {
   checkAchievements,
 } from "../utils/simulationEngine";
 import { supabase } from "../lib/supabase";
-
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 interface ResultsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -164,99 +165,119 @@ export const ResultsModal = ({ isOpen, onClose }: ResultsModalProps) => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    // Build a printable HTML snapshot of the results and weather, then open print dialog.
-    const docWindow = window.open("", "_blank", "noopener,noreferrer");
-    if (!docWindow) return;
-
-    const title = "Simulation Report";
+  const handleDownloadPDF = async () => {
+    const reportElement = document.createElement("div");
     const date = new Date().toLocaleString();
 
-    const weatherHtml = weather
-      ? `
-        <div style="margin-bottom:12px">
-          <strong>Weather:</strong>
-          <div>Type: ${weather.type}</div>
-          
-        </div>
-      `
-      : "<div><em>No weather data</em></div>";
+    // 👇 Inline styles with plain RGB colors (no oklch)
+    reportElement.style.background = "white";
+    reportElement.style.color = "rgb(15, 23, 42)";
+    reportElement.style.fontFamily = "'Segoe UI', Arial, sans-serif";
+    reportElement.style.padding = "20px";
+    reportElement.style.width = "800px";
 
-    const resultsHtml =
-      simulationData && simulationData.length > 0
+    reportElement.innerHTML = `
+    <h1 style="text-align:center; color:rgb(2,132,199); margin-bottom:4px;">Virtual Power Plant Simulator Report</h1>
+    <h3 style="text-align:center; color:rgb(71,85,105); margin-top:0;">Topic: Renewable and Alternative Energy</h3>
+
+    <div style="margin-top:12px; border-top:2px solid rgb(2,132,199); padding-top:12px;">
+      <h3>Group 3 Members:</h3>
+      <ul style="columns:2; list-style-type:disc; padding-left:20px; line-height:1.5;">
+        <li>Pratyush Kumar (RA2211003011069)</li>
+        <li>Ujjawal Kantt (RA2211030010180)</li>
+        <li>Harsh Srivastava (RA2211032010068)</li>
+        <li>Rahul Singhi (RA2211030010283)</li>
+        <li>Rushil Babulal Ghetiya (RA2211003011217)</li>
+        <li>Archit Jain (RA2211003011246)</li>
+        <li>Megha Dua (RA2211003011270)</li>
+        <li>Kumar Kamal Kishor (RA2211032010063)</li>
+        <li>Anshul Rohila (RA2211032010064)</li>
+        <li>Aditya Kumar (RA2211026010293)</li>
+        <li>Karthikeyan D (RA2211053010045)</li>
+        <li>Ansh Lunia (RA2211030010294)</li>
+        <li>Sakshi K (RA2211036010027)</li>
+        <li>Sanjay A (RA2211026010372)</li>
+        <li>Soudip Saha (RA2211037010091)</li>
+        <li>Sidaarth K (RA2211037010099)</li>
+        <li>Dikshant (RA2211030010177)</li>
+      </ul>
+    </div>
+
+    <div style="margin-top:20px;">
+      <h2 style="color:rgb(2,132,199);">Simulation Summary</h2>
+      <p><strong>Date:</strong> ${date}</p>
+      <p><strong>Weather:</strong> ${weather?.type || "N/A"}</p>
+      <p><strong>Average Renewable Energy:</strong> ${results.avgRenewablePercent.toFixed(
+        1
+      )}%</p>
+      <p><strong>Hours Fully Green:</strong> ${results.hoursFullyGreen} / 24</p>
+      <p><strong>Total Fossil Used:</strong> ${results.totalFossilUsed.toFixed(
+        1
+      )} MW</p>
+      <p><strong>CO₂ Emissions:</strong> ${results.co2Emissions.toFixed(
+        1
+      )} tons</p>
+      <p><strong>CO₂ Saved:</strong> ${results.co2Saved.toFixed(1)} tons</p>
+      <p><strong>Efficiency Score:</strong> ${results.efficiencyScore} (${
+      results.efficiencyPoints
+    } points)</p>
+    </div>
+
+    <div style="margin-top:20px;">
+      <h2 style="color:rgb(2,132,199);">Energy Mix</h2>
+      <ul>
+        <li><strong>Solar:</strong> ${results.avgSolar.toFixed(1)}%</li>
+        <li><strong>Wind:</strong> ${results.avgWind.toFixed(1)}%</li>
+        <li><strong>Hydro:</strong> ${results.avgHydro.toFixed(1)}%</li>
+      </ul>
+    </div>
+
+    ${
+      results.achievements.length > 0
         ? `
-        <div style="margin-bottom:12px">
-          <strong>Summary:</strong>
-          <div>Avg Renewable: ${results.avgRenewablePercent.toFixed(1)}%</div>
-          <div>Hours Fully Green: ${results.hoursFullyGreen}/24</div>
-          <div>CO₂ Emissions: ${results.co2Emissions.toFixed(1)} tons</div>
-          <div>CO₂ Saved: ${results.co2Saved.toFixed(1)} tons</div>
-          <div>Efficiency Score: ${results.efficiencyScore} (${
-            results.efficiencyPoints
-          } pts)</div>
-        </div>
-      `
-        : "<div><em>No simulation summary available</em></div>";
+      <div style="margin-top:20px;">
+        <h2 style="color:rgb(2,132,199);">Achievements Unlocked</h2>
+        <ul>
+          ${results.achievements.map((a) => `<li>🏆 ${a}</li>`).join("")}
+        </ul>
+      </div>`
+        : ""
+    }
 
-    const energyHtml = `
-      <div style="margin-bottom:12px">
-        <strong>Energy Mix (averages):</strong>
-        <div>Solar: ${results.avgSolar.toFixed(1)}%</div>
-        <div>Wind: ${results.avgWind.toFixed(1)}%</div>
-        <div>Hydro: ${results.avgHydro.toFixed(1)}%</div>
-      </div>
-    `;
+    <div style="margin-top:30px; text-align:center; font-size:0.9rem; color:rgb(71,85,105);">
+      <hr style="margin:10px 0;">
+      <p>Generated by <strong>Virtual Power Plant Simulator</strong></p>
+      <p>Made by <strong>Group 3</strong></p>
+      <p>SRM Institute of Science and Technology, Chennai</p>
+    </div>
+  `;
 
-    const achievementsHtml =
-      results.achievements && results.achievements.length > 0
-        ? `<div style="margin-bottom:12px"><strong>Achievements:</strong><ul>${results.achievements
-            .map((a) => `<li>${a}</li>`)
-            .join("")}</ul></div>`
-        : "";
+    document.body.appendChild(reportElement);
 
-    const html = `
-      <html>
-        <head>
-          <title>${title}</title>
-          <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: #0b1220; color: #cbd5e1; padding: 24px; }
-            .card { background: #0f1724; padding: 18px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.08); max-width: 760px; margin: 0 auto; }
-            h1 { color: #06b6d4; }
-            strong { color: #e6edf3; }
-            .small { color: #94a3b8; font-size: 0.9rem; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <h1>${title}</h1>
-            <div class="small">Generated: ${date}</div>
-            <hr style="margin:12px 0" />
-            ${weatherHtml}
-            ${resultsHtml}
-            ${energyHtml}
-            ${achievementsHtml}
-            <hr style="margin:12px 0" />
-            <div class="small">Generated by Virtual Power Plant Simulator</div>
-          </div>
-        </body>
-      </html>
-    `;
+    try {
+      const canvas = await html2canvas(reportElement, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        ignoreElements: (el) => {
+          // Skip tailwind style tags and any element outside your report
+          return el.tagName === "STYLE" || el.tagName === "LINK";
+        },
+      });
 
-    docWindow.document.open();
-    docWindow.document.write(html);
-    docWindow.document.close();
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
 
-    // Give the new window a moment to render then trigger print.
-    setTimeout(() => {
-      try {
-        docWindow.focus();
-        docWindow.print();
-      } catch (e) {
-        // ignore print errors
-        // eslint-disable-next-line no-console
-        console.error("Print failed", e);
-      }
-    }, 500);
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save("Group3_EnergySimulation_Report.pdf");
+    } catch (error) {
+      console.error("PDF generation failed:", error);
+      alert("Error generating PDF. Please try again.");
+    } finally {
+      document.body.removeChild(reportElement);
+    }
   };
 
   const getScoreColor = (score: string) => {

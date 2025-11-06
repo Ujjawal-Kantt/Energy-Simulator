@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.79.0",
+    "html2canvas": "^1.4.1",
     "framer-motion": "^12.23.24",
     "lucide-react": "^0.552.0",
+    "jspdf": "^2.5.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-is": "^18.3.1",
